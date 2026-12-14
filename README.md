@@ -28,6 +28,40 @@ To evaluate certain model on RareArena, there are three steps to take:
 
 3. Parse the evaluation output and calculate top-1 and top-5 recall using `eval/metric.py`.
 
+### Offline metric calculation
+
+Run the metric script on a UTF-8 JSONL file with an `eval` string in every record:
+
+```bash
+python3 eval/metric.py graded_answers.jsonl
+python3 eval/metric.py graded_answers.jsonl --json
+```
+
+The string uses the grader's numbered format, for example
+`1. Disease A: score 0; 2. Disease B: score 2;`. Entries may be separated by
+semicolons or newlines. Scores are ordered by the explicit diagnosis rank, so
+reordered entries or unnumbered commentary cannot shift a diagnosis into Top 1
+or Top 5. The parser accepts `score` case-insensitively. Ranks must be unique,
+positive and contiguous starting at 1, and scores must be 0, 1 or 2. Empty,
+malformed or incomplete grade lists fail with record/line context rather than
+being dropped or counted as misses. A shorter complete list is accepted;
+unfilled ranks add no credit. An explicit `1. None: score 0;` counts as a miss.
+
+Both outputs use fixed score-0/1/2 bins. Top 1 uses rank 1, and Top 5 uses the
+highest score among ranks 1 through 5. Total recall is the score-1 plus score-2
+fraction, as defined below. The denominator is the number of supplied records,
+so ensure the file contains one graded record for every intended case; this
+script does not join against a benchmark manifest or deduplicate case IDs.
+These are case-level metrics, not disease-macro averages. The script aggregates
+existing grades and does not adjudicate synonyms or hypernyms or replace GPT-4o.
+
+Run the regression fixtures without API calls or dataset downloads:
+
+```bash
+python3 -m unittest discover -s eval/tests -v
+python3 eval/metric.py eval/tests/fixtures/grades.jsonl --json
+```
+
 ## Model Performances
 
 ### Rare Disease Screening Task
